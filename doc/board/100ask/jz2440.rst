@@ -201,9 +201,17 @@ Linux tree with a JZ2440 board file has to define in
     => tftp 0x31000000 uImage
     => bootm 0x31000000
 
-The default ``bootcmd`` loads the uImage from NAND with ``nboot``, which
-reads the size from the image header, and the default ``bootargs`` mount the
-UBIFS root::
+The board configuration sets no ``bootcmd`` and no ``bootargs``, so U-Boot
+stops at its prompt. A project that boots Linux by itself sets them in a
+config fragment merged onto ``jz2440_defconfig``, or in the saved
+environment. For the NAND layout above, ``nboot`` loads the uImage and reads
+its size from the image header; the command line parser has no ``&&``::
 
-    bootargs=console=ttySAC0,115200 ubi.mtd=ubi root=ubi0:rootfs rootfstype=ubifs
-    bootcmd=nboot 0x31000000 0 0x60000; bootm 0x31000000
+    CONFIG_USE_BOOTCOMMAND=y
+    CONFIG_BOOTCOMMAND="nboot 0x31000000 0 0x60000; bootm 0x31000000"
+    CONFIG_USE_BOOTARGS=y
+    CONFIG_BOOTARGS="console=ttySAC0,115200 ubi.mtd=ubi root=ubi0:rootfs rootfstype=ubifs"
+
+A saved environment replaces the built-in one as a whole. After flashing a
+U-Boot with other defaults, ``env default -a`` (or ``env default -f`` with
+the names of single variables) and ``saveenv`` take them over.
