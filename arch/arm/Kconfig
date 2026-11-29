@@ -770,6 +770,10 @@ config ARCH_S3C24XX
 	select OF_CONTROL
 	select TIMER
 	imply CMD_DM
+	help
+	  Samsung S3C24xx SoCs with an ARM920T core. Only the S3C2440 is
+	  supported: clocks, UART, PWM timer, NAND controller and the boot
+	  mode (NOR or NAND, from the OM pins).
 
 config ARCH_S5PC1XX
 	bool "Samsung S5PC1XX"

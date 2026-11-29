@@ -2,9 +2,16 @@ if ARCH_S3C24XX
 
 choice
 	prompt "S3C24XX board select"
+	help
+	  Select the S3C24xx board to build U-Boot for. Each board has its
+	  own low-level init for the clocks and the memory controller.
 
 config TARGET_JZ2440
 	bool "100ask JZ2440 (S3C2440A)"
+	help
+	  The 100ask JZ2440 board: S3C2440A, 64 MB SDRAM, 2 MB NOR flash,
+	  256 MB NAND flash and a DM9000C Ethernet controller. See
+	  doc/board/100ask/jz2440.rst.
 
 endchoice
 
