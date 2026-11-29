@@ -18,8 +18,9 @@
  * Default/weak exception vectors relocation routine
  *
  * This routine covers the standard ARM cases: normal (0x00000000),
- * high (0xffff0000) and VBAR. SoCs which do not comply with any of
- * the standard cases must provide their own, strong, version.
+ * high (0xffff0000), VBAR and vectors forwarded to the start of SDRAM.
+ * SoCs which do not comply with any of the standard cases must provide
+ * their own, strong, version.
  */
 
 	.section	.text.relocate_vectors,"ax",%progbits
@@ -42,6 +43,18 @@ WEAK(relocate_vectors)
 	 */
 	ldr	r0, [r9, #GD_RELOCADDR]	/* r0 = gd->relocaddr */
 	mcr     p15, 0, r0, c12, c0, 0  /* Set VBAR */
+#elif defined(CONFIG_ARM_FORWARD_VECTORS)
+	/*
+	 * The vectors at 0 forward to the start of SDRAM: copy the
+	 * relocated table that follows the 16 forwarding words there.
+	 */
+	ldr	r0, [r9, #GD_RELOCADDR]	/* r0 = gd->relocaddr */
+	add	r0, r0, #0x40
+	ldr	r1, =CFG_SYS_SDRAM_BASE
+	ldmia	r0!, {r2-r8,r10}
+	stmia	r1!, {r2-r8,r10}
+	ldmia	r0!, {r2-r8,r10}
+	stmia	r1!, {r2-r8,r10}
 #else
 	/*
 	 * Copy the relocated exception vectors to the

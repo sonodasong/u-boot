@@ -35,6 +35,28 @@
 #endif
 	.endm
 
+#ifdef CONFIG_ARM_FORWARD_VECTORS
+/*
+ * Vectors at 0 for vectors in flash: reset starts U-Boot, the other
+ * exceptions jump to the same vector at the start of SDRAM. U-Boot's own
+ * table (ARM_VECTORS) follows; relocate_vectors copies it there.
+ */
+	.macro ARM_FORWARD_VECTORS
+	b	reset
+	.rept	7
+	ldr	pc, [pc, #0x18]		/* the word 0x20 bytes further */
+	.endr
+	.word	CFG_SYS_SDRAM_BASE
+	.word	CFG_SYS_SDRAM_BASE + 0x04
+	.word	CFG_SYS_SDRAM_BASE + 0x08
+	.word	CFG_SYS_SDRAM_BASE + 0x0c
+	.word	CFG_SYS_SDRAM_BASE + 0x10
+	.word	CFG_SYS_SDRAM_BASE + 0x14
+	.word	CFG_SYS_SDRAM_BASE + 0x18
+	.word	CFG_SYS_SDRAM_BASE + 0x1c
+	.endm
+#endif
+
 
 /*
  *************************************************************************
@@ -85,6 +107,9 @@
 _start:
 #ifdef CFG_SYS_DV_NOR_BOOT_CFG
 	.word	CFG_SYS_DV_NOR_BOOT_CFG
+#endif
+#ifdef CONFIG_ARM_FORWARD_VECTORS
+	ARM_FORWARD_VECTORS
 #endif
 	ARM_VECTORS
 #endif /* !defined(CONFIG_ENABLE_ARM_SOC_BOOT0_HOOK) */

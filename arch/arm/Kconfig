@@ -170,6 +170,16 @@ config DMA_ADDR_T_64BIT
 config HAS_VBAR
 	bool
 
+config ARM_FORWARD_VECTORS
+	bool
+	depends on !HAS_VBAR && !CPU_V7M && !ARM64
+	help
+	  The exception vectors at 0 are in flash, which neither U-Boot nor
+	  the programs it starts can change. Vectors 1-7 there forward each
+	  exception to the same vector in a table at the start of SDRAM
+	  (CFG_SYS_SDRAM_BASE): U-Boot copies its own table there after
+	  relocation, and programs linked at the start of SDRAM bring theirs.
+
 config HAS_THUMB2
 	bool
 
