@@ -10,6 +10,7 @@
 #include <stdio_dev.h>
 #include <net.h>
 #include <vsprintf.h>
+#include <linux/errno.h>
 
 #ifndef CFG_NETCONSOLE_BUFFER_SIZE
 #define CFG_NETCONSOLE_BUFFER_SIZE 512
@@ -27,6 +28,7 @@ static short nc_out_port; /* target output port */
 static short nc_in_port; /* source input port */
 static const char *output_packet; /* used by first send udp */
 static int output_packet_len;
+static bool nc_eth_failed; /* the interface did not start */
 /*
  * Start with a default last protocol.
  * We are only interested in NETCONS or not.
@@ -171,6 +173,31 @@ int nc_input_packet(uchar *pkt, struct in_addr src_ip, unsigned dest_port,
 	return 1;
 }
 
+/*
+ * Start the interface the first time netconsole needs it; net_loop(NETCONS)
+ * and nc_send_packet() then only switch its state. If it does not start
+ * (e.g. no link), leave it alone until the console is selected again:
+ * retrying on every character costs the driver's timeout each time.
+ */
+static int nc_eth_start(struct udevice *eth)
+{
+	if (nc_eth_failed)
+		return -ENETDOWN;
+	if (eth_is_active(eth) || !eth_is_on_demand_init())
+		return 0;
+
+	if (eth_init() < 0) {
+		eth_halt();
+		nc_eth_failed = true;
+		puts("netconsole: no network, off until stdin/stdout/stderr is set again\n");
+		return -ENETDOWN;
+	}
+	eth_halt_state_only();
+	eth_set_last_protocol(NETCONS);
+
+	return 0;
+}
+
 static void nc_send_packet(const char *buf, int len)
 {
 	struct udevice *eth;
@@ -182,7 +209,7 @@ static void nc_send_packet(const char *buf, int len)
 	debug_cond(DEBUG_DEV_PKT, "output: \"%*.*s\"\n", len, len, buf);
 
 	eth = eth_get_dev();
-	if (eth == NULL)
+	if (!eth || nc_eth_start(eth))
 		return;
 
 	if (!memcmp(nc_ether, net_null_ethaddr, 6)) {
@@ -198,14 +225,7 @@ static void nc_send_packet(const char *buf, int len)
 	}
 
 	if (!eth_is_active(eth)) {
-		if (eth_is_on_demand_init()) {
-			if (eth_init() < 0)
-				return;
-			eth_set_last_protocol(NETCONS);
-		} else {
-			eth_init_state_only();
-		}
-
+		eth_init_state_only();
 		inited = 1;
 	}
 	pkt = (uchar *)net_tx_packet + net_eth_hdr_size() + IP_UDP_HDR_SIZE;
@@ -214,12 +234,8 @@ static void nc_send_packet(const char *buf, int len)
 	ip = nc_ip;
 	net_send_udp_packet(ether, ip, nc_out_port, nc_in_port, len);
 
-	if (inited) {
-		if (eth_is_on_demand_init())
-			eth_halt();
-		else
-			eth_halt_state_only();
-	}
+	if (inited)
+		eth_halt_state_only();
 }
 
 static int nc_stdio_start(struct stdio_dev *dev)
@@ -228,6 +244,7 @@ static int nc_stdio_start(struct stdio_dev *dev)
 
 	nc_out_port = 6666; /* default port */
 	nc_in_port = nc_out_port;
+	nc_eth_failed = false;
 
 	retval = refresh_settings_from_env();
 	if (retval != 0)
@@ -306,6 +323,8 @@ static int nc_stdio_tstc(struct stdio_dev *dev)
 	eth = eth_get_dev();
 	if (eth_is_active(eth))
 		return 0;	/* inside net loop */
+	if (nc_eth_start(eth))
+		return 0;
 
 	input_recursion = 1;
 
