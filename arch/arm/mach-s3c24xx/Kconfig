@@ -1,6 +1,16 @@
 if ARCH_S3C24XX
 
+choice
+	prompt "S3C24XX board select"
+
+config TARGET_JZ2440
+	bool "100ask JZ2440 (S3C2440A)"
+
+endchoice
+
 config SYS_SOC
 	default "s3c24xx"
+
+source "board/100ask/jz2440/Kconfig"
 
 endif

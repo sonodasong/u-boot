@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-2.0+
+/*
+ * Samsung S3C2440 (U-Boot only: Linux 6.1 uses board files for it)
+ */
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	uart0: serial@50000000 {
+		compatible = "samsung,s3c2440-uart";
+		reg = <0x50000000 0x2c>;
+		status = "disabled";
+	};
+
+	uart1: serial@50004000 {
+		compatible = "samsung,s3c2440-uart";
+		reg = <0x50004000 0x2c>;
+		status = "disabled";
+	};
+
+	uart2: serial@50008000 {
+		compatible = "samsung,s3c2440-uart";
+		reg = <0x50008000 0x2c>;
+		status = "disabled";
+	};
+
+	pwm: pwm@51000000 {
+		compatible = "samsung,s3c2410-pwm";
+		reg = <0x51000000 0x44>;
+		bootph-all;
+	};
+};

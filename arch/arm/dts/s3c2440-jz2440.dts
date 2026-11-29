@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-2.0+
+/*
+ * 100ask JZ2440: S3C2440A, 64 MB SDRAM, 2 MB NOR, 256 MB NAND, DM9000C
+ */
+
+/dts-v1/;
+
+#include "s3c2440.dtsi"
+
+/ {
+	model = "100ask JZ2440";
+	compatible = "100ask,jz2440", "samsung,s3c2440";
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	memory@30000000 {
+		device_type = "memory";
+		reg = <0x30000000 0x04000000>;
+	};
+};
+
+&uart0 {
+	bootph-all;
+	status = "okay";
+};

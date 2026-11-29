@@ -1,0 +1,12 @@
+if TARGET_JZ2440
+
+config SYS_BOARD
+	default "jz2440"
+
+config SYS_VENDOR
+	default "100ask"
+
+config SYS_CONFIG_NAME
+	default "jz2440"
+
+endif
