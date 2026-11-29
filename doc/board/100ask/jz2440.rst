@@ -39,10 +39,21 @@ NAND      00      The 4 KB steppingstone SRAM, which the boot ROM fills
                   from the first 4 KB of NAND. NOR is not mapped
 ========= ======= ==========================================================
 
-U-Boot reads BWSCON to find out the boot mode: it probes the NOR flash in
-NOR mode only, and in NAND mode it copies its exception vectors to the
-steppingstone at 0. jz2440_defconfig boots from NOR; booting from NAND is
-not supported yet.
+One ``u-boot.bin`` boots from NOR, from NAND and loads by JTAG. It is linked
+at 0x33000000 in SDRAM. Its first 4 KB (``lowlevel_init`` and
+``s3c24xx_load_image``, in the ``.vectors`` section after the exception
+vectors) set up the clocks and SDRAM and copy the 256 KB image to
+0x33000000: from NOR, from NAND (without ECC, as the boot ROM: blocks 0 and
+1 must be good), or from wherever in SDRAM ``go`` started it. After a JTAG
+load to 0x33000000 there is nothing to copy. U-Boot probes the NOR flash
+only in NOR mode (BWSCON).
+
+The exception vectors at 0 forward to a vector table at 0x30000000
+(``ARM_FORWARD_VECTORS``): reset starts U-Boot, the other exceptions jump to
+0x30000004 + 4 * n. U-Boot copies its own table there after relocation;
+a program linked at 0x30000000 (e.g. an RTOS loaded by JTAG) brings its own
+and takes its interrupts in both boot modes. In NAND mode the steppingstone
+holds the same forwarding vectors, the first 4 KB of the image.
 
 Memory map
 ----------
@@ -52,11 +63,11 @@ Address     Size        Use
 =========== =========== ====================================================
 0x00000000  2 MB        NOR flash (NOR mode), steppingstone (NAND mode)
 0x20000000              DM9000C: index port, data port at 0x20000004
-0x30000000  64 MB       SDRAM
+0x30000000  64 MB       SDRAM: exception vectors (64 bytes)
 0x30000100              ATAGs for Linux
 0x30008000              Linux kernel load address
 0x31000000              ``loadaddr``
-0x33000000              jz2440_ram_defconfig (JTAG load)
+0x33000000  256 KB      U-Boot link address (JTAG load address)
 0x40000000  4 KB        Steppingstone SRAM
 0x48000000              Peripheral registers
 =========== =========== ====================================================
@@ -68,24 +79,24 @@ NOR flash layout:
 =========== =========== ====================================================
 Offset      Size        Contents
 =========== =========== ====================================================
-0x000000    512 KB      U-Boot (sectors 0-10, write protected)
-0x080000    1472 KB     Free
-0x1f0000    64 KB       U-Boot environment (last sector)
+0x000000    256 KB      U-Boot (sectors 0-6, write protected)
+0x040000    1792 KB     Free
 =========== =========== ====================================================
 
-NAND flash layout, as shipped by 100ask:
+NAND flash layout, the one 100ask ships:
 
 =========== =========== ====================================================
 Offset      Size        Contents
 =========== =========== ====================================================
-0x0000000   256 KB      Boot loader (empty on some boards)
-0x0040000   128 KB      Environment of the vendor U-Boot
-0x0060000   2 MB        Linux 2.6.22 uImage
+0x0000000   256 KB      U-Boot (blocks 0 and 1)
+0x0040000   128 KB      U-Boot environment (64 KB, block 2)
+0x0060000   2 MB        Linux kernel (100ask: a 2.6.22 uImage)
 0x0260000   253.6 MB    Root file system
 =========== =========== ====================================================
 
-The NAND flash has factory bad blocks. The vendor kernel and root file
-system start at 0x60000: keep them unless they are no longer needed.
+The environment is in NAND for both boot modes. The NAND flash has factory
+bad blocks; a bad block 2 makes ``saveenv`` fail rather than overwrite the
+kernel.
 
 Build
 -----
@@ -95,18 +106,17 @@ Build
     $ make CROSS_COMPILE=arm-none-eabi- jz2440_defconfig
     $ make CROSS_COMPILE=arm-none-eabi-
 
-jz2440_defconfig links U-Boot at 0 and runs from NOR.
-jz2440_ram_defconfig links it at 0x33000000 for loading by JTAG. Both run
-the same low-level init (clocks and memory controller), which is safe to run
-from SDRAM. Any ARM toolchain for ARMv4T works; U-Boot does not link the C
-library.
+The build fails if ``u-boot-nodtb.bin`` exceeds 248 KB, which leaves 8 KB of
+the 256 KB for the device tree. Any ARM toolchain for ARMv4T works; U-Boot
+does not link the C library.
 
 JTAG load
 ---------
 
-A JTAG adapter can load jz2440_ram's ``u-boot.bin`` into SDRAM with OpenOCD,
-in either boot mode. The reset-init handler must turn the watchdog off and
-set up the memory controller for the 12 MHz clock after reset::
+A JTAG adapter can load ``u-boot.bin`` to its link address with OpenOCD, in
+either boot mode; the low-level init runs again from SDRAM, which is safe.
+The reset-init handler must turn the watchdog off and set up the memory
+controller for the 12 MHz clock after reset::
 
     source [find target/samsung_s3c2440.cfg]
     reset_config trst_and_srst srst_pulls_trst
@@ -137,29 +147,40 @@ set up the memory controller for the 12 MHz clock after reset::
 The SRST line also resets the debug logic of the S3C2440, so ``reset halt``
 times out; ``srst_pulls_trst`` makes OpenOCD halt right after reset.
 
+Trying a new U-Boot
+-------------------
+
+``go`` starts a new ``u-boot.bin`` from SDRAM; it copies itself to
+0x33000000 and boots::
+
+    => tftp 0x31000000 u-boot.bin
+    => go 0x31000000
+
 Flashing NOR
 ------------
 
-Load the new image over TFTP, with U-Boot running from SDRAM (JTAG) or from
-NOR. When running from NOR, unprotect the U-Boot sectors first::
+With the switch on NOR (NOR is not mapped in NAND mode)::
 
     => tftp 0x31000000 u-boot.bin
-    => protect off 0 +0x80000
-    => erase 0 +0x80000
+    => protect off 0 +0x40000
+    => erase 0 +0x40000
     => cp.b 0x31000000 0 ${filesize}
     => cmp.b 0x31000000 0 ${filesize}
 
-If the NOR flash holds a broken U-Boot, load jz2440_ram by JTAG with the
-switch on NOR and flash NOR from there.
+If the NOR flash holds a broken U-Boot, load U-Boot by JTAG and flash NOR
+from there.
 
 Flashing NAND
 -------------
 
 U-Boot reads and writes NAND with the ``nand`` command, with software ECC
-and the default large page layout (as the vendor U-Boot and Linux)::
+and the default large page layout (as the vendor U-Boot and Linux).
+Write U-Boot to blocks 0 and 1::
 
-    => nand info
-    => nand read 0x31000000 0x60000 0x200000
+    => mw.b 0x31000000 0xff 0x40000
+    => tftp 0x31000000 u-boot.bin
+    => nand erase 0 0x40000
+    => nand write 0x31000000 0 0x40000
 
 Booting Linux
 -------------
