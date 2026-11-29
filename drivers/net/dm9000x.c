@@ -486,15 +486,12 @@ static int dm9000_recv_common(struct dm9000_priv *db, uchar *rdptr)
 	u16 rxstatus, rxlen = 0;
 
 	/*
-	 * Check packet ready or not, we must check
-	 * the ISR status first for DM9000A
+	 * PR is latched once for packets arriving together, so check the
+	 * RX SRAM itself (as Linux does): returning when PR is clear left
+	 * packets behind, each read only when the next one arrived
 	 */
-	if (!(dm9000_ior(db, DM9000_ISR) & 0x01)) /* Rx-ISR bit must be set. */
-		return 0;
-
 	dm9000_iow(db, DM9000_ISR, 0x01); /* clear PR status latched in bit 0 */
 
-	/* There is _at least_ 1 package in the fifo, read them all */
 	dm9000_ior(db, DM9000_MRCMDX);	/* Dummy read */
 
 	/*
