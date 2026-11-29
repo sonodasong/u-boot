@@ -25,6 +25,12 @@
 		status = "disabled";
 	};
 
+	nand: nand-controller@4e000000 {
+		compatible = "samsung,s3c2440-nand";
+		reg = <0x4e000000 0x40>;
+		status = "disabled";
+	};
+
 	pwm: pwm@51000000 {
 		compatible = "samsung,s3c2410-pwm";
 		reg = <0x51000000 0x44>;

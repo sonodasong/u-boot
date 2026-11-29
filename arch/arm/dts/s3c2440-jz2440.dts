@@ -35,3 +35,8 @@
 	bootph-all;
 	status = "okay";
 };
+
+/* K9F2G08U0C: 256 MB, 2 KB pages, 128 KB blocks, 8 bit */
+&nand {
+	status = "okay";
+};
