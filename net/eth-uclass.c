@@ -195,6 +195,9 @@ int eth_init_state_only(void)
 		return -EINVAL;
 
 	priv = dev_get_uclass_priv(current);
+	/* After eth_halt() only eth_init() can start the device again */
+	if (!priv->running)
+		return -ENETDOWN;
 	priv->state = ETH_STATE_ACTIVE;
 
 	return 0;
