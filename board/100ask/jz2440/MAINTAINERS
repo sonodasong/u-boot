@@ -2,6 +2,7 @@
 M:	null <sonodasong@gmail.com>
 S:	Maintained
 F:	board/100ask/jz2440/
+F:	doc/board/100ask/
 F:	include/configs/jz2440.h
 F:	configs/jz2440_defconfig
 F:	configs/jz2440_ram_defconfig

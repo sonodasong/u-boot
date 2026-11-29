@@ -6,6 +6,7 @@ Board-specific doc
 .. toctree::
    :maxdepth: 2
 
+   100ask/index
    acer/index
    actions/index
    advantech/index

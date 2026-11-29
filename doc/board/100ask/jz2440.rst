@@ -1,0 +1,176 @@
+.. SPDX-License-Identifier: GPL-2.0+
+
+100ask JZ2440
+=============
+
+The JZ2440 is a Samsung S3C2440A development board made by 100ask
+(www.100ask.net).
+
+Hardware
+--------
+
+* Samsung S3C2440A (ARM920T), 12 MHz crystal. U-Boot sets FCLK 400 MHz,
+  HCLK 100 MHz, PCLK 50 MHz
+* 64 MB SDRAM on bank 6 (32 bit)
+* 2 MB NOR flash, Macronix MX29LV160DB (16 bit, CFI), on bank 0
+* 256 MB NAND flash, Samsung K9F2G08U0C (2 KB pages, 128 KB blocks)
+* Davicom DM9000C 10/100 Ethernet on bank 4, without EEPROM
+* UART0 through an on-board PL2303 USB serial bridge
+* 20-pin ARM JTAG header
+* Not used by U-Boot: 4.3" LCD, SD card slot, audio codec, USB host and
+  device
+
+U-Boot supports UART0 (``serial_s5p``), PWM timer 4 (``samsung_pwm_timer``),
+the DM9000C (``dm9000x``), NOR (``cfi_flash``) and NAND (``s3c2440_nand``,
+software Hamming ECC as the vendor software uses). The console is UART0 at
+115200 8N1.
+
+Boot switch and boot modes
+--------------------------
+
+The S3C2440 samples the OM[1:0] pins at reset; BWSCON[2:1] reads them back.
+The boot switch selects:
+
+========= ======= ==========================================================
+Switch    OM[1:0] At address 0
+========= ======= ==========================================================
+NOR       01      The NOR flash, the CPU starts from it
+NAND      00      The 4 KB steppingstone SRAM, which the boot ROM fills
+                  from the first 4 KB of NAND. NOR is not mapped
+========= ======= ==========================================================
+
+U-Boot reads BWSCON to find out the boot mode: it probes the NOR flash in
+NOR mode only, and in NAND mode it copies its exception vectors to the
+steppingstone at 0. jz2440_defconfig boots from NOR; booting from NAND is
+not supported yet.
+
+Memory map
+----------
+
+=========== =========== ====================================================
+Address     Size        Use
+=========== =========== ====================================================
+0x00000000  2 MB        NOR flash (NOR mode), steppingstone (NAND mode)
+0x20000000              DM9000C: index port, data port at 0x20000004
+0x30000000  64 MB       SDRAM
+0x30000100              ATAGs for Linux
+0x30008000              Linux kernel load address
+0x31000000              ``loadaddr``
+0x33000000              jz2440_ram_defconfig (JTAG load)
+0x40000000  4 KB        Steppingstone SRAM
+0x48000000              Peripheral registers
+=========== =========== ====================================================
+
+U-Boot relocates itself to the end of SDRAM.
+
+NOR flash layout:
+
+=========== =========== ====================================================
+Offset      Size        Contents
+=========== =========== ====================================================
+0x000000    512 KB      U-Boot (sectors 0-10, write protected)
+0x080000    1472 KB     Free
+0x1f0000    64 KB       U-Boot environment (last sector)
+=========== =========== ====================================================
+
+NAND flash layout, as shipped by 100ask:
+
+=========== =========== ====================================================
+Offset      Size        Contents
+=========== =========== ====================================================
+0x0000000   256 KB      Boot loader (empty on some boards)
+0x0040000   128 KB      Environment of the vendor U-Boot
+0x0060000   2 MB        Linux 2.6.22 uImage
+0x0260000   253.6 MB    Root file system
+=========== =========== ====================================================
+
+The NAND flash has factory bad blocks. The vendor kernel and root file
+system start at 0x60000: keep them unless they are no longer needed.
+
+Build
+-----
+
+.. code-block:: bash
+
+    $ make CROSS_COMPILE=arm-none-eabi- jz2440_defconfig
+    $ make CROSS_COMPILE=arm-none-eabi-
+
+jz2440_defconfig links U-Boot at 0 and runs from NOR.
+jz2440_ram_defconfig links it at 0x33000000 for loading by JTAG. Both run
+the same low-level init (clocks and memory controller), which is safe to run
+from SDRAM. Any ARM toolchain for ARMv4T works; U-Boot does not link the C
+library.
+
+JTAG load
+---------
+
+A JTAG adapter can load jz2440_ram's ``u-boot.bin`` into SDRAM with OpenOCD,
+in either boot mode. The reset-init handler must turn the watchdog off and
+set up the memory controller for the 12 MHz clock after reset::
+
+    source [find target/samsung_s3c2440.cfg]
+    reset_config trst_and_srst srst_pulls_trst
+
+    $_TARGETNAME configure -event reset-init {
+        mww 0x53000000 0x00000000   ;# WTCON: watchdog off
+        mww 0x48000000 0x22011110   ;# BWSCON
+        mww 0x48000004 0x00000700   ;# BANKCON0..5
+        mww 0x48000008 0x00000700
+        mww 0x4800000c 0x00000700
+        mww 0x48000010 0x00000700
+        mww 0x48000014 0x00000700
+        mww 0x48000018 0x00000700
+        mww 0x4800001c 0x00018005   ;# BANKCON6, BANKCON7: SDRAM
+        mww 0x48000020 0x00018005
+        mww 0x48000024 0x008c07a3   ;# REFRESH for HCLK 12 MHz
+        mww 0x48000028 0x000000b1   ;# BANKSIZE: 64 MB
+        mww 0x4800002c 0x00000030   ;# MRSRB6, MRSRB7: CL 3
+        mww 0x48000030 0x00000030
+    }
+
+.. code-block:: bash
+
+    $ openocd -f interface/jlink.cfg -f jz2440.cfg \
+        -c "init; reset init; load_image u-boot.bin 0x33000000 bin" \
+        -c "resume 0x33000000; shutdown"
+
+The SRST line also resets the debug logic of the S3C2440, so ``reset halt``
+times out; ``srst_pulls_trst`` makes OpenOCD halt right after reset.
+
+Flashing NOR
+------------
+
+Load the new image over TFTP, with U-Boot running from SDRAM (JTAG) or from
+NOR. When running from NOR, unprotect the U-Boot sectors first::
+
+    => tftp 0x31000000 u-boot.bin
+    => protect off 0 +0x80000
+    => erase 0 +0x80000
+    => cp.b 0x31000000 0 ${filesize}
+    => cmp.b 0x31000000 0 ${filesize}
+
+If the NOR flash holds a broken U-Boot, load jz2440_ram by JTAG with the
+switch on NOR and flash NOR from there.
+
+Flashing NAND
+-------------
+
+U-Boot reads and writes NAND with the ``nand`` command, with software ECC
+and the default large page layout (as the vendor U-Boot and Linux)::
+
+    => nand info
+    => nand read 0x31000000 0x60000 0x200000
+
+Booting Linux
+-------------
+
+The last Linux with S3C2440 support is 6.1, which describes the board with a
+board file instead of a device tree. U-Boot passes ATAGs at 0x30000100: the
+memory size, the command line (``bootargs``) and an initrd. The machine ID
+selects the board file and can be set with the ``machid`` variable, e.g.
+MINI2440 (1999)::
+
+    => setenv bootargs console=ttySAC0,115200
+    => setenv machid 7cf
+    => tftp 0x31000000 uImage
+    => bootm 0x31000000
