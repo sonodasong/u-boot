@@ -5,8 +5,11 @@
 
 #include <fdtdec.h>
 #include <init.h>
+#include <asm/global_data.h>
 #include <asm/io.h>
 #include <linux/bitops.h>
+
+DECLARE_GLOBAL_DATA_PTR;
 
 #define GPHCON		0x56000070
 
@@ -20,6 +23,9 @@ int board_early_init_f(void)
 
 int board_init(void)
 {
+	/* ATAGs for Linux (6.1 has board files, no device tree, for the S3C2440) */
+	gd->bd->bi_boot_params = CFG_SYS_SDRAM_BASE + 0x100;
+
 	return 0;
 }
 

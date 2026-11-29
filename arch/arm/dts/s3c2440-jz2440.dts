@@ -23,6 +23,12 @@
 		device_type = "memory";
 		reg = <0x30000000 0x04000000>;
 	};
+
+	/* DM9000C on bank 4 (nGCS4), 16 bit, CMD = ADDR2: index port, data port */
+	ethernet@20000000 {
+		compatible = "davicom,dm9000";
+		reg = <0x20000000 0x2>, <0x20000004 0x2>;
+	};
 };
 
 &uart0 {
