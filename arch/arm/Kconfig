@@ -762,6 +762,15 @@ config ARCH_EXYNOS
 	imply CMD_DM
 	imply FAT_WRITE
 
+config ARCH_S3C24XX
+	bool "Samsung S3C24XX"
+	select CPU_ARM920T
+	select DM
+	select DM_SERIAL
+	select OF_CONTROL
+	select TIMER
+	imply CMD_DM
+
 config ARCH_S5PC1XX
 	bool "Samsung S5PC1XX"
 	select CPU_V7A
@@ -2376,6 +2385,8 @@ source "arch/arm/mach-mmp/Kconfig"
 source "arch/arm/mach-qemu/Kconfig"
 
 source "arch/arm/mach-rockchip/Kconfig"
+
+source "arch/arm/mach-s3c24xx/Kconfig"
 
 source "arch/arm/mach-s5pc1xx/Kconfig"
 
