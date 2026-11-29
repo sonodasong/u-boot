@@ -5,10 +5,12 @@
 
 extra-y	= start.o
 
+obj-y	+= cache.o
 obj-y	+= cpu.o
 
 # some files can only build in ARM mode
 
 ifdef CONFIG_$(PHASE_)SYS_THUMB_BUILD
+CFLAGS_cache.o := -marm
 CFLAGS_cpu.o := -marm
 endif
