@@ -774,6 +774,7 @@ config ARCH_EXYNOS
 
 config ARCH_S3C24XX
 	bool "Samsung S3C24XX"
+	select ARM_FORWARD_VECTORS
 	select CPU_ARM920T
 	select DM
 	select DM_SERIAL
