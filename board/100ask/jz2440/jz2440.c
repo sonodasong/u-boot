@@ -5,8 +5,10 @@
 
 #include <fdtdec.h>
 #include <init.h>
+#include <flash.h>
 #include <asm/global_data.h>
 #include <asm/io.h>
+#include <asm/arch/cpu.h>
 #include <linux/bitops.h>
 
 DECLARE_GLOBAL_DATA_PTR;
@@ -27,6 +29,12 @@ int board_init(void)
 	gd->bd->bi_boot_params = CFG_SYS_SDRAM_BASE + 0x100;
 
 	return 0;
+}
+
+/* NOR is mapped (at 0) only when booting from it */
+int is_flash_available(void)
+{
+	return s3c24xx_nor_boot();
 }
 
 int dram_init(void)

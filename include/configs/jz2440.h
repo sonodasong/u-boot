@@ -7,5 +7,6 @@
 #define __CONFIG_H
 
 #define CFG_SYS_SDRAM_BASE	0x30000000
+#define CFG_SYS_FLASH_BASE	0x00000000
 
 #endif

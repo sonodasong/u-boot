@@ -24,6 +24,13 @@
 		reg = <0x30000000 0x04000000>;
 	};
 
+	/* MX29LV160DB on bank 0, 16 bit: at 0 only when booting from NOR */
+	flash@0 {
+		compatible = "cfi-flash";
+		reg = <0x00000000 0x00200000>;
+		bank-width = <2>;
+	};
+
 	/* DM9000C on bank 4 (nGCS4), 16 bit, CMD = ADDR2: index port, data port */
 	ethernet@20000000 {
 		compatible = "davicom,dm9000";
