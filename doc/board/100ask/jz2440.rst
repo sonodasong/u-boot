@@ -188,10 +188,12 @@ Booting Linux
 The last Linux with S3C2440 support is 6.1, which describes the board with a
 board file instead of a device tree. U-Boot passes ATAGs at 0x30000100: the
 memory size, the command line (``bootargs``) and an initrd. The machine ID
-selects the board file and can be set with the ``machid`` variable, e.g.
-MINI2440 (1999)::
+selects the board file: U-Boot passes 9280 (0x2440, ``MACH_TYPE``), which a
+Linux tree with a JZ2440 board file has to define in
+``arch/arm/tools/mach-types`` (the machine registry is closed). The
+``machid`` variable overrides it, e.g. 0x7cf for the MINI2440 board file or
+0x16a (S3C2440) for the 2.6.22 kernel 100ask ships::
 
     => setenv bootargs console=ttySAC0,115200
-    => setenv machid 7cf
     => tftp 0x31000000 uImage
     => bootm 0x31000000
