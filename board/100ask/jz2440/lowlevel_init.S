@@ -1,10 +1,13 @@
 /* SPDX-License-Identifier: GPL-2.0+ */
 /*
- * JZ2440 low-level init: watchdog, interrupts, clocks, memory controller
+ * JZ2440 low-level init: watchdog, interrupts, clocks, memory controller,
+ * then the rest of the image (s3c24xx_load_image)
  *
  * Called by cpu_init_crit before relocation, without a stack (ip holds the
- * return address of the caller). Runs from NOR or from SDRAM (JTAG load):
- * writing the memory settings again keeps SDRAM working.
+ * return address of the caller). Runs from NOR, from the steppingstone (NAND
+ * boot) or from SDRAM (JTAG load: writing the memory settings again keeps
+ * SDRAM working). In .vectors to stay within the first 4 KB, which is all
+ * the steppingstone holds.
  */
 
 #include <linux/linkage.h>
@@ -22,6 +25,8 @@
 #define CLKDIVN_148	0x05
 /* CP15 control iA | nF: asynchronous bus mode, needed when HCLK != FCLK */
 #define CR_ASYNC	0xc0000000
+
+	.section .vectors, "ax"
 
 ENTRY(lowlevel_init)
 	ldr	r0, =WTCON		/* watchdog off (on after reset) */
@@ -59,7 +64,7 @@ ENTRY(lowlevel_init)
 	cmp	r0, r2
 	bne	1b
 
-	mov	pc, lr
+	b	s3c24xx_load_image
 ENDPROC(lowlevel_init)
 
 	.ltorg

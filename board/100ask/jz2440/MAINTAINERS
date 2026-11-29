@@ -5,5 +5,4 @@ F:	board/100ask/jz2440/
 F:	doc/board/100ask/
 F:	include/configs/jz2440.h
 F:	configs/jz2440_defconfig
-F:	configs/jz2440_ram_defconfig
 F:	arch/arm/dts/s3c2440-jz2440*

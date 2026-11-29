@@ -1,4 +1,0 @@
-#include <configs/jz2440_defconfig>
-
-# Loaded into SDRAM by JTAG (openocd reset-init sets up SDRAM)
-CONFIG_TEXT_BASE=0x33000000
