@@ -58,6 +58,9 @@
 
 #include "dm9000x.h"
 
+/* Auto-negotiation takes about 2 s after a reset */
+#define DM9000_LINK_TIMEOUT_MS	5000
+
 /* Structure/enum declaration ------------------------------- */
 struct dm9000_priv {
 	u32 runt_length_counter;	/* counter: RX length < 64byte */
@@ -313,6 +316,7 @@ static void dm9000_reset(struct dm9000_priv *db)
 static int dm9000_init_common(struct dm9000_priv *db, u8 enetaddr[6])
 {
 	int i, oft, lnk;
+	ulong start;
 	u8 io_mode;
 
 	/* RESET device */
@@ -390,14 +394,14 @@ static int dm9000_init_common(struct dm9000_priv *db, u8 enetaddr[6])
 	/* Enable TX/RX interrupt mask */
 	dm9000_iow(db, DM9000_IMR, IMR_PAR);
 
-	i = 0;
+	/* Without a link (no cable) the device cannot send: fail */
+	start = get_timer(0);
 	while (!(dm9000_phy_read(db, 1) & 0x20)) {	/* autonegation complete bit */
-		udelay(1000);
-		i++;
-		if (i == 10000) {
+		if (get_timer(start) > DM9000_LINK_TIMEOUT_MS) {
 			printf("could not establish link\n");
-			return 0;
+			return -ETIMEDOUT;
 		}
+		udelay(1000);
 	}
 
 	/* see what we've got */
