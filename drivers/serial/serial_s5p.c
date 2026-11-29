@@ -22,7 +22,8 @@
 
 enum {
 	PORT_S5P = 0,
-	PORT_S5L
+	PORT_S5L,
+	PORT_S3C2440
 };
 
 #define UFCON_FIFO_EN		BIT(0)
@@ -48,6 +49,13 @@ enum {
 #define S5P_TX_FIFO_COUNT_MASK	(0xff << S5P_TX_FIFO_COUNT_SHIFT)
 #define S5P_TX_FIFO_FULL	BIT(24)
 
+#define S3C2440_RX_FIFO_COUNT_SHIFT	0
+#define S3C2440_RX_FIFO_COUNT_MASK	(0x3f << S3C2440_RX_FIFO_COUNT_SHIFT)
+#define S3C2440_RX_FIFO_FULL		BIT(6)
+#define S3C2440_TX_FIFO_COUNT_SHIFT	8
+#define S3C2440_TX_FIFO_COUNT_MASK	(0x3f << S3C2440_TX_FIFO_COUNT_SHIFT)
+#define S3C2440_TX_FIFO_FULL		BIT(14)
+
 /* Information about a serial port */
 struct s5p_serial_plat {
 	struct s5p_uart *reg;	/* address of registers in physical memory */
@@ -68,7 +76,7 @@ struct s5p_serial_plat {
  * however, section 31.6.11 of the datasheet doesn't recommend using 1 for 1,
  * 3 for 2, ... (2^n - 1) for n, instead, they suggest using these constants:
  */
-static const int udivslot[] = {
+static const int __maybe_unused udivslot[] = {
 	0,
 	0x0080,
 	0x0808,
@@ -109,12 +117,14 @@ static void __maybe_unused s5p_serial_baud(struct s5p_uart *uart, u8 reg_width,
 
 	writel(val / 16 - 1, &uart->ubrdiv);
 
+#if !IS_ENABLED(CONFIG_ARCH_S3C24XX)	/* S3C24xx: no fractional divider */
 	if (s5p_uart_divslot())
 		writew(udivslot[val % 16], &uart->rest.slot);
 	else if (reg_width == 4)
 		writel(val % 16, &uart->rest.value);
 	else
 		writeb(val % 16, &uart->rest.value);
+#endif
 }
 
 #ifndef CONFIG_XPL_BUILD
@@ -175,7 +185,9 @@ static int s5p_serial_getc(struct udevice *dev)
 	struct s5p_serial_plat *plat = dev_get_plat(dev);
 	struct s5p_uart *const uart = plat->reg;
 
-	if (!(readl(&uart->ufstat) & plat->rx_fifo_count_mask))
+	/* The count field reads 0 when the FIFO is full */
+	if (!(readl(&uart->ufstat) &
+	      (plat->rx_fifo_count_mask | plat->rx_fifo_full)))
 		return -EAGAIN;
 
 	serial_err_check(uart, 0);
@@ -208,10 +220,17 @@ static int s5p_serial_pending(struct udevice *dev, bool input)
 	struct s5p_uart *const uart = plat->reg;
 	uint32_t ufstat = readl(&uart->ufstat);
 
+	/* The count field reads 0 when the FIFO is full */
 	if (input) {
+		if (ufstat & plat->rx_fifo_full)
+			return (plat->rx_fifo_count_mask >>
+				plat->rx_fifo_count_shift) + 1;
 		return (ufstat & plat->rx_fifo_count_mask) >>
 			plat->rx_fifo_count_shift;
 	} else {
+		if (ufstat & plat->tx_fifo_full)
+			return (plat->tx_fifo_count_mask >>
+				plat->tx_fifo_count_shift) + 1;
 		return (ufstat & plat->tx_fifo_count_mask) >>
 			plat->tx_fifo_count_shift;
 	}
@@ -236,6 +255,13 @@ static int s5p_serial_of_to_plat(struct udevice *dev)
 		plat->tx_fifo_count_shift = S5L_TX_FIFO_COUNT_SHIFT;
 		plat->tx_fifo_count_mask = S5L_TX_FIFO_COUNT_MASK;
 		plat->tx_fifo_full = S5L_TX_FIFO_FULL;
+	} else if (port_type == PORT_S3C2440) {
+		plat->rx_fifo_count_shift = S3C2440_RX_FIFO_COUNT_SHIFT;
+		plat->rx_fifo_count_mask = S3C2440_RX_FIFO_COUNT_MASK;
+		plat->rx_fifo_full = S3C2440_RX_FIFO_FULL;
+		plat->tx_fifo_count_shift = S3C2440_TX_FIFO_COUNT_SHIFT;
+		plat->tx_fifo_count_mask = S3C2440_TX_FIFO_COUNT_MASK;
+		plat->tx_fifo_full = S3C2440_TX_FIFO_FULL;
 	} else {
 		plat->rx_fifo_count_shift = S5P_RX_FIFO_COUNT_SHIFT;
 		plat->rx_fifo_count_mask = S5P_RX_FIFO_COUNT_MASK;
@@ -260,6 +286,7 @@ static const struct udevice_id s5p_serial_ids[] = {
 	{ .compatible = "samsung,exynos850-uart",	.data = PORT_S5P },
 	{ .compatible = "samsung,exynos8895-uart",	.data = PORT_S5P },
 	{ .compatible = "apple,s5l-uart",		.data = PORT_S5L },
+	{ .compatible = "samsung,s3c2440-uart",		.data = PORT_S3C2440 },
 	{ }
 };
 
