@@ -83,20 +83,23 @@ Offset      Size        Contents
 0x040000    1792 KB     Free
 =========== =========== ====================================================
 
-NAND flash layout, the one 100ask ships:
+NAND flash layout. U-Boot and its environment are where 100ask has them;
+100ask ships a 2 MB Linux 2.6.22 kernel at 0x60000 and a yaffs root file
+system from 0x260000, which a Linux 6.1 kernel does not fit:
 
 =========== =========== ====================================================
 Offset      Size        Contents
 =========== =========== ====================================================
 0x0000000   256 KB      U-Boot (blocks 0 and 1)
 0x0040000   128 KB      U-Boot environment (64 KB, block 2)
-0x0060000   2 MB        Linux kernel (100ask: a 2.6.22 uImage)
-0x0260000   253.6 MB    Root file system
+0x0060000   8 MB        Linux kernel, a uImage
+0x0860000   247.6 MB    UBI, with the root file system in volume ``rootfs``
 =========== =========== ====================================================
 
 The environment is in NAND for both boot modes. The NAND flash has factory
 bad blocks; a bad block 2 makes ``saveenv`` fail rather than overwrite the
-kernel.
+kernel. UBI on this NAND uses 512 byte sub-pages: VID headers at 512, data
+at 2048, 126 KB logical eraseblocks.
 
 Build
 -----
@@ -197,3 +200,10 @@ Linux tree with a JZ2440 board file has to define in
     => setenv bootargs console=ttySAC0,115200
     => tftp 0x31000000 uImage
     => bootm 0x31000000
+
+The default ``bootcmd`` loads the uImage from NAND with ``nboot``, which
+reads the size from the image header, and the default ``bootargs`` mount the
+UBIFS root::
+
+    bootargs=console=ttySAC0,115200 ubi.mtd=ubi root=ubi0:rootfs rootfstype=ubifs
+    bootcmd=nboot 0x31000000 0 0x60000; bootm 0x31000000
