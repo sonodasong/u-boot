@@ -565,6 +565,14 @@ F:	drivers/clk/exynos/clk-exynos850.c
 F:	drivers/phy/phy-exynos-usbdrd.c
 F:	drivers/pinctrl/exynos/pinctrl-exynos850.c
 
+ARM SAMSUNG S3C24XX
+M:	null <sonodasong@gmail.com>
+S:	Maintained
+F:	arch/arm/dts/s3c2440.dtsi
+F:	arch/arm/mach-s3c24xx/
+F:	drivers/mtd/nand/raw/s3c2440_nand.c
+F:	drivers/timer/samsung_pwm_timer.c
+
 ARM SAMSUNG SOC DRIVERS
 M:	Sam Protsenko <semen.protsenko@linaro.org>
 S:	Maintained
