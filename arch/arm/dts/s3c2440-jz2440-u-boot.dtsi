@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0+
+/*
+ * U-Boot additions for the JZ2440: the console and the timer before
+ * relocation
+ */
+
+&pwm {
+	bootph-all;
+};
+
+&uart0 {
+	bootph-all;
+};

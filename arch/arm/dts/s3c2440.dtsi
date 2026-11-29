@@ -1,39 +1,178 @@
 // SPDX-License-Identifier: GPL-2.0+
 /*
- * Samsung S3C2440 (U-Boot only: Linux 6.1 uses board files for it)
+ * Samsung S3C2440
+ *
+ * Follows the Linux 6.1 bindings. Linux 6.1 itself describes the S3C2440
+ * with board files; Linux 6.3 removed S3C24xx and its bindings then dropped
+ * samsung,s3c2440-uart and samsung,s3c2440-nand, which are kept here.
  */
 
+#include <dt-bindings/clock/s3c2410.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
 / {
+	compatible = "samsung,s3c2440";
+	interrupt-parent = <&intc>;
 	#address-cells = <1>;
 	#size-cells = <1>;
 
-	uart0: serial@50000000 {
-		compatible = "samsung,s3c2440-uart";
-		reg = <0x50000000 0x2c>;
-		status = "disabled";
+	aliases {
+		pinctrl0 = &pinctrl_0;
+		serial0 = &uart0;
+		serial1 = &uart1;
+		serial2 = &uart2;
 	};
 
-	uart1: serial@50004000 {
-		compatible = "samsung,s3c2440-uart";
-		reg = <0x50004000 0x2c>;
-		status = "disabled";
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu@0 {
+			device_type = "cpu";
+			compatible = "arm,arm920t";
+			reg = <0x0>;
+		};
 	};
 
-	uart2: serial@50008000 {
-		compatible = "samsung,s3c2440-uart";
-		reg = <0x50008000 0x2c>;
-		status = "disabled";
-	};
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
 
-	nand: nand-controller@4e000000 {
-		compatible = "samsung,s3c2440-nand";
-		reg = <0x4e000000 0x40>;
-		status = "disabled";
-	};
+		/* <controller (0 main, 1 sub) parent-bit bit type> */
+		intc: interrupt-controller@4a000000 {
+			compatible = "samsung,s3c2410-irq";
+			reg = <0x4a000000 0x100>;
+			interrupt-controller;
+			#interrupt-cells = <4>;
+		};
 
-	pwm: pwm@51000000 {
-		compatible = "samsung,s3c2410-pwm";
-		reg = <0x51000000 0x44>;
-		bootph-all;
+		/* Needs the "xti" crystal clock from the board */
+		clocks: clock-controller@4c000000 {
+			compatible = "samsung,s3c2440-clock";
+			reg = <0x4c000000 0x20>;
+			#clock-cells = <1>;
+		};
+
+		nand: nand-controller@4e000000 {
+			compatible = "samsung,s3c2440-nand";
+			reg = <0x4e000000 0x40>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			clocks = <&clocks HCLK_NAND>;
+			clock-names = "nand";
+			status = "disabled";
+		};
+
+		uart0: serial@50000000 {
+			compatible = "samsung,s3c2440-uart";
+			reg = <0x50000000 0x4000>;
+			interrupts = <1 28 0 IRQ_TYPE_LEVEL_HIGH>,
+				     <1 28 1 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clocks PCLK_UART0>, <&clocks PCLK_UART0>;
+			clock-names = "uart", "clk_uart_baud2";
+			status = "disabled";
+		};
+
+		uart1: serial@50004000 {
+			compatible = "samsung,s3c2440-uart";
+			reg = <0x50004000 0x4000>;
+			interrupts = <1 23 3 IRQ_TYPE_LEVEL_HIGH>,
+				     <1 23 4 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clocks PCLK_UART1>, <&clocks PCLK_UART1>;
+			clock-names = "uart", "clk_uart_baud2";
+			status = "disabled";
+		};
+
+		uart2: serial@50008000 {
+			compatible = "samsung,s3c2440-uart";
+			reg = <0x50008000 0x4000>;
+			interrupts = <1 15 6 IRQ_TYPE_LEVEL_HIGH>,
+				     <1 15 7 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clocks PCLK_UART2>, <&clocks PCLK_UART2>;
+			clock-names = "uart", "clk_uart_baud2";
+			status = "disabled";
+		};
+
+		pwm: pwm@51000000 {
+			compatible = "samsung,s3c2410-pwm";
+			reg = <0x51000000 0x1000>;
+			interrupts = <0 0 10 IRQ_TYPE_EDGE_BOTH>,
+				     <0 0 11 IRQ_TYPE_EDGE_BOTH>,
+				     <0 0 12 IRQ_TYPE_EDGE_BOTH>,
+				     <0 0 13 IRQ_TYPE_EDGE_BOTH>,
+				     <0 0 14 IRQ_TYPE_EDGE_BOTH>;
+			clocks = <&clocks PCLK_PWM>;
+			clock-names = "timers";
+			#pwm-cells = <3>;
+		};
+
+		pinctrl_0: pinctrl@56000000 {
+			compatible = "samsung,s3c2440-pinctrl";
+			reg = <0x56000000 0x1000>;
+
+			/* EINT0-3, EINT4-7, EINT8-23 */
+			wakeup-interrupt-controller {
+				compatible = "samsung,s3c2410-wakeup-eint";
+				interrupts = <0 0 0 IRQ_TYPE_EDGE_BOTH>,
+					     <0 0 1 IRQ_TYPE_EDGE_BOTH>,
+					     <0 0 2 IRQ_TYPE_EDGE_BOTH>,
+					     <0 0 3 IRQ_TYPE_EDGE_BOTH>,
+					     <0 0 4 IRQ_TYPE_LEVEL_HIGH>,
+					     <0 0 5 IRQ_TYPE_LEVEL_HIGH>;
+			};
+
+			gpa: gpa-gpio-bank {
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+
+			gpb: gpb-gpio-bank {
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+
+			gpc: gpc-gpio-bank {
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+
+			gpd: gpd-gpio-bank {
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+
+			gpe: gpe-gpio-bank {
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+
+			/* EINT0-7 */
+			gpf: gpf-gpio-bank {
+				gpio-controller;
+				#gpio-cells = <2>;
+				interrupt-controller;
+				#interrupt-cells = <2>;
+			};
+
+			/* EINT8-23 */
+			gpg: gpg-gpio-bank {
+				gpio-controller;
+				#gpio-cells = <2>;
+				interrupt-controller;
+				#interrupt-cells = <2>;
+			};
+
+			gph: gph-gpio-bank {
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+
+			gpj: gpj-gpio-bank {
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+		};
 	};
 };

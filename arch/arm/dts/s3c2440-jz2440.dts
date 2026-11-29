@@ -11,10 +11,6 @@
 	model = "100ask JZ2440";
 	compatible = "100ask,jz2440", "samsung,s3c2440";
 
-	aliases {
-		serial0 = &uart0;
-	};
-
 	chosen {
 		stdout-path = "serial0:115200n8";
 	};
@@ -24,6 +20,13 @@
 		reg = <0x30000000 0x04000000>;
 	};
 
+	xti: clock-0 {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <12000000>;
+		clock-output-names = "xti";
+	};
+
 	/* MX29LV160DB on bank 0, 16 bit: at 0 only when booting from NOR */
 	flash@0 {
 		compatible = "cfi-flash";
@@ -31,19 +34,28 @@
 		bank-width = <2>;
 	};
 
-	/* DM9000C on bank 4 (nGCS4), 16 bit, CMD = ADDR2: index port, data port */
+	/*
+	 * DM9000C on bank 4 (nGCS4), 16 bit, CMD = ADDR2: index port, data port.
+	 * INT on EINT7 (GPF7), active high
+	 */
 	ethernet@20000000 {
 		compatible = "davicom,dm9000";
 		reg = <0x20000000 0x2>, <0x20000004 0x2>;
+		interrupt-parent = <&gpf>;
+		interrupts = <7 IRQ_TYPE_EDGE_RISING>;
+		davicom,no-eeprom;
+	};
+};
+
+/* K9F2G08U0C: 256 MB, 2 KB pages, 128 KB blocks, 8 bit, on nFCE */
+&nand {
+	status = "okay";
+
+	nand@0 {
+		reg = <0>;
 	};
 };
 
 &uart0 {
-	bootph-all;
-	status = "okay";
-};
-
-/* K9F2G08U0C: 256 MB, 2 KB pages, 128 KB blocks, 8 bit */
-&nand {
 	status = "okay";
 };
