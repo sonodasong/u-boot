@@ -42,9 +42,9 @@ NAND      00      The 4 KB steppingstone SRAM, which the boot ROM fills
 One ``u-boot.bin`` boots from NOR, from NAND and loads by JTAG. It is linked
 at 0x33000000 in SDRAM. Its first 4 KB (``lowlevel_init`` and
 ``s3c24xx_load_image``, in the ``.vectors`` section after the exception
-vectors) set up the clocks and SDRAM and copy the 256 KB image to
-0x33000000: from NOR, from NAND (without ECC, as the boot ROM: blocks 0 and
-1 must be good), or from wherever in SDRAM ``go`` started it. After a JTAG
+vectors) set up the clocks and SDRAM and copy the 1 MB image to
+0x33000000: from NOR, from NAND (without ECC, as the boot ROM: blocks 0 to
+7 must be good), or from wherever in SDRAM ``go`` started it. After a JTAG
 load to 0x33000000 there is nothing to copy. U-Boot probes the NOR flash
 only in NOR mode (BWSCON).
 
@@ -67,7 +67,7 @@ Address     Size        Use
 0x30000100              ATAGs for Linux
 0x30008000              Linux kernel load address
 0x31000000              ``loadaddr``
-0x33000000  256 KB      U-Boot link address (JTAG load address)
+0x33000000  1 MB        U-Boot link address (JTAG load address)
 0x40000000  4 KB        Steppingstone SRAM
 0x48000000              Peripheral registers
 =========== =========== ====================================================
@@ -79,26 +79,28 @@ NOR flash layout:
 =========== =========== ====================================================
 Offset      Size        Contents
 =========== =========== ====================================================
-0x000000    256 KB      U-Boot (sectors 0-6, write protected)
-0x040000    1792 KB     Free
+0x000000    1 MB        U-Boot (sectors 0-18, write protected)
+0x100000    1 MB        Free
 =========== =========== ====================================================
 
-NAND flash layout. U-Boot and its environment are where 100ask has them;
-100ask ships a 2 MB Linux 2.6.22 kernel at 0x60000 and a yaffs root file
-system from 0x260000, which a Linux 6.1 kernel does not fit:
+NAND flash layout. 100ask ships U-Boot in the first 256 KB, its
+environment at 0x40000, a 2 MB Linux 2.6.22 kernel at 0x60000 and a yaffs
+root file system from 0x260000. A Linux 6.1 kernel does not fit 2 MB, and
+U-Boot with UBI and the usual commands does not fit 256 KB:
 
 =========== =========== ====================================================
 Offset      Size        Contents
 =========== =========== ====================================================
-0x0000000   256 KB      U-Boot (blocks 0 and 1)
-0x0040000   128 KB      U-Boot environment (64 KB, block 2)
-0x0060000   8 MB        Linux kernel, a uImage
-0x0860000   247.6 MB    UBI, with the root file system in volume ``rootfs``
+0x0000000   1 MB        U-Boot (blocks 0 to 7)
+0x0100000   128 KB      U-Boot environment (64 KB, block 8)
+0x0120000   8 MB        Linux kernel, a uImage
+0x0920000   246.9 MB    UBI, with the root file system in volume ``rootfs``
 =========== =========== ====================================================
 
 The environment is in NAND for both boot modes. The NAND flash has factory
-bad blocks; a bad block 2 makes ``saveenv`` fail rather than overwrite the
-kernel. UBI on this NAND uses 512 byte sub-pages: VID headers at 512, data
+bad blocks; a bad block 8 makes ``saveenv`` fail rather than overwrite the
+kernel. The device tree describes the partitions, with the labels the Linux
+board file gives them (``mtd list``, ``ubi part ubi``). UBI on this NAND uses 512 byte sub-pages: VID headers at 512, data
 at 2048, 126 KB logical eraseblocks.
 
 Build
@@ -109,8 +111,8 @@ Build
     $ make CROSS_COMPILE=arm-none-eabi- jz2440_defconfig
     $ make CROSS_COMPILE=arm-none-eabi-
 
-The build fails if ``u-boot-nodtb.bin`` exceeds 248 KB, which leaves 8 KB of
-the 256 KB for the device tree. Any ARM toolchain for ARMv4T works; U-Boot
+The build fails if ``u-boot-nodtb.bin`` exceeds 1016 KB, which leaves 8 KB
+of the 1 MB for the device tree. Any ARM toolchain for ARMv4T works; U-Boot
 does not link the C library.
 
 JTAG load
@@ -165,8 +167,8 @@ Flashing NOR
 With the switch on NOR (NOR is not mapped in NAND mode)::
 
     => tftp 0x31000000 u-boot.bin
-    => protect off 0 +0x40000
-    => erase 0 +0x40000
+    => protect off 0 +0x100000
+    => erase 0 +0x100000
     => cp.b 0x31000000 0 ${filesize}
     => cmp.b 0x31000000 0 ${filesize}
 
@@ -178,12 +180,11 @@ Flashing NAND
 
 U-Boot reads and writes NAND with the ``nand`` command, with software ECC
 and the default large page layout (as the vendor U-Boot and Linux).
-Write U-Boot to blocks 0 and 1::
+Write U-Boot to blocks 0 to 7::
 
-    => mw.b 0x31000000 0xff 0x40000
     => tftp 0x31000000 u-boot.bin
-    => nand erase 0 0x40000
-    => nand write 0x31000000 0 0x40000
+    => nand erase 0 0x100000
+    => nand write 0x31000000 0 ${filesize}
 
 Booting Linux
 -------------
@@ -208,7 +209,7 @@ environment. For the NAND layout above, ``nboot`` loads the uImage and reads
 its size from the image header; the command line parser has no ``&&``::
 
     CONFIG_USE_BOOTCOMMAND=y
-    CONFIG_BOOTCOMMAND="nboot 0x31000000 0 0x60000; bootm 0x31000000"
+    CONFIG_BOOTCOMMAND="nboot 0x31000000 0 0x120000; bootm 0x31000000"
     CONFIG_USE_BOOTARGS=y
     CONFIG_BOOTARGS="console=ttySAC0,115200 ubi.mtd=ubi root=ubi0:rootfs rootfstype=ubifs"
 
