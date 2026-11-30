@@ -1,0 +1,8 @@
+TX-3C BOARD
+M:	null <sonodasong@gmail.com>
+S:	Maintained
+F:	arch/arm/dts/s3c44b0x-tx3c*
+F:	board/txmcu/tx3c/
+F:	configs/tx3c_defconfig
+F:	doc/board/txmcu/
+F:	include/configs/tx3c.h

@@ -578,6 +578,7 @@ ARM SAMSUNG S3C44B0X
 M:	null <sonodasong@gmail.com>
 S:	Maintained
 F:	arch/arm/cpu/arm7tdmi/
+F:	arch/arm/dts/s3c44b0x.dtsi
 F:	arch/arm/mach-s3c44b0x/
 
 ARM SAMSUNG SOC DRIVERS

@@ -1,6 +1,23 @@
 if ARCH_S3C44B0X
 
+choice
+	prompt "S3C44B0X board select"
+	help
+	  Select the S3C44B0X board to build U-Boot for. Each board has its
+	  own low-level init for the clock and the memory controller.
+
+config TARGET_TX3C
+	bool "TXMCU TX-3C (S3C44B0X)"
+	help
+	  The TXMCU TX-3C board: S3C44B0X, 8 MB SDRAM, 2 MB NOR flash, 16 MB
+	  NAND flash and an RTL8019AS Ethernet controller. See
+	  doc/board/txmcu/tx3c.rst.
+
+endchoice
+
 config SYS_SOC
 	default "s3c44b0x"
+
+source "board/txmcu/tx3c/Kconfig"
 
 endif

@@ -1,0 +1,12 @@
+if TARGET_TX3C
+
+config SYS_BOARD
+	default "tx3c"
+
+config SYS_VENDOR
+	default "txmcu"
+
+config SYS_CONFIG_NAME
+	default "tx3c"
+
+endif

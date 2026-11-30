@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-2.0+
+/*
+ * TXMCU TX-3C: S3C44B0X, 8 MB SDRAM, 2 MB NOR, 16 MB NAND, RTL8019AS
+ */
+
+/dts-v1/;
+
+#include "s3c44b0x.dtsi"
+
+/ {
+	model = "TXMCU TX-3C";
+	compatible = "txmcu,tx3c", "samsung,s3c44b0x";
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	memory@c000000 {
+		device_type = "memory";
+		reg = <0x0c000000 0x00800000>;
+	};
+};
+
+&uart0 {
+	status = "okay";
+};

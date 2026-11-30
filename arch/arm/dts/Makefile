@@ -8,6 +8,8 @@ dtb-$(CONFIG_TARGET_SCM3005) += ax3005-scm3005.dtb
 
 dtb-$(CONFIG_TARGET_JZ2440) += s3c2440-jz2440.dtb
 
+dtb-$(CONFIG_TARGET_TX3C) += s3c44b0x-tx3c.dtb
+
 dtb-$(CONFIG_TARGET_SMDKC100) += s5pc1xx-smdkc100.dtb
 dtb-$(CONFIG_TARGET_S5P_GONI) += s5pc1xx-goni.dtb
 dtb-$(CONFIG_ARCH_EXYNOS4) += exynos4210-origen.dtb \
