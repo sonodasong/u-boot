@@ -238,13 +238,14 @@ config ROCKCHIP_TIMER
 	  Rockchip devices.
 
 config SAMSUNG_PWM_TIMER
-	bool "Samsung S3C24xx PWM timer support"
-	depends on TIMER && ARCH_S3C24XX
+	bool "Samsung S3C24xx / S3C44B0X PWM timer support"
+	depends on TIMER && (ARCH_S3C24XX || ARCH_S3C44B0X)
 	default y
 	help
-	  Use PWM timer 4 of the Samsung S3C24xx as the U-Boot timer. It has
-	  no output pin, counts down at 1 MHz from PCLK and the driver
-	  extends its 16-bit count in software.
+	  Use the PWM timer without an output pin as the U-Boot timer: timer
+	  4 of the Samsung S3C24xx, timer 5 of the S3C44B0X. It counts down
+	  at 1 MHz from the peripheral clock and the driver extends its 16-bit
+	  count in software.
 
 config SANDBOX_TIMER
 	bool "Sandbox timer support"
