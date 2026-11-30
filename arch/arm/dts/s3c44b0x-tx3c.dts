@@ -26,6 +26,16 @@
 		reg = <0x00000000 0x00200000>;
 		bank-width = <2>;
 	};
+
+	/*
+	 * RTL8019AS on bank 3 (nGCS3), 16 bit, SA0-4 on A1-5: registers 2
+	 * bytes apart, data port at 0x20. INT on EINT1 (not used: polled)
+	 */
+	ethernet@6000000 {
+		compatible = "realtek,rtl8019as";
+		reg = <0x06000000 0x40>;
+		reg-shift = <1>;
+	};
 };
 
 &uart0 {
