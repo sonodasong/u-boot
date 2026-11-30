@@ -145,3 +145,24 @@ Flashing NOR
 
 If the NOR flash holds a broken U-Boot, load U-Boot by JTAG and flash NOR
 from there.
+
+Booting Linux
+-------------
+
+Linux 6.1 with the S3C44B0X brought back (no MMU) describes the board with a
+board file: U-Boot passes ATAGs at 0x0c000100 and machine ID 17584 (0x44b0,
+a local entry of ``arch/arm/tools/mach-types``). The kernel is an
+uncompressed uImage loaded to 0x0c008000; keep the uImage itself at
+0x0c300000 or below, under the relocated U-Boot::
+
+    => setenv bootargs console=ttySAC0,115200
+    => tftp 0x0c300000 uImage
+    => bootm 0x0c300000
+
+With the kernel in the NAND ``kernel`` partition and the root file system in
+the UBI volume ``rootfs``::
+
+    => setenv bootargs console=ttySAC0,115200 ubi.mtd=ubi root=ubi0:rootfs rootfstype=ubifs
+    => nboot 0x0c300000 0 0; bootm 0x0c300000
+
+The board configuration sets no ``bootcmd``: U-Boot stops at its prompt.
