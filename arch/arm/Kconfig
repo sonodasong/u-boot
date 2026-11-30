@@ -338,6 +338,9 @@ config CPU_ARM720T
 	select SYS_CACHE_SHIFT_5
 	imply SYS_ARM_MMU
 
+config CPU_ARM7TDMI
+	bool
+
 config CPU_ARM920T
 	bool
 	select SYS_CACHE_SHIFT_5
@@ -400,6 +403,7 @@ config CPU_V8M
 
 config SYS_CPU
 	default "arm720t" if CPU_ARM720T
+	default "arm7tdmi" if CPU_ARM7TDMI
 	default "arm920t" if CPU_ARM920T
 	default "arm926ejs" if CPU_ARM926EJS
 	default "arm946es" if CPU_ARM946ES
@@ -414,6 +418,7 @@ config SYS_CPU
 config SYS_ARM_ARCH
 	int
 	default 4 if CPU_ARM720T
+	default 4 if CPU_ARM7TDMI
 	default 4 if CPU_ARM920T
 	default 5 if CPU_ARM926EJS
 	default 5 if CPU_ARM946ES
