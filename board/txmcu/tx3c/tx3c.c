@@ -7,8 +7,11 @@
 #include <fdtdec.h>
 #include <flash.h>
 #include <init.h>
+#include <asm/global_data.h>
 #include <asm/io.h>
 #include <linux/bitops.h>
+
+DECLARE_GLOBAL_DATA_PTR;
 
 #define BANKCON3	0x01c80010
 #define PCONE		0x01d20028
@@ -31,6 +34,10 @@ int board_early_init_f(void)
 
 int board_init(void)
 {
+	/* ATAGs for Linux (a board file, no device tree, for the S3C44B0X) */
+	gd->bd->bi_arch_number = CONFIG_MACH_TYPE;
+	gd->bd->bi_boot_params = CFG_SYS_SDRAM_BASE + 0x100;
+
 	return 0;
 }
 
