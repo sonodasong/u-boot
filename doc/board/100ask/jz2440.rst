@@ -10,7 +10,7 @@ Hardware
 --------
 
 * Samsung S3C2440A (ARM920T), 12 MHz crystal. U-Boot sets FCLK 400 MHz,
-  HCLK 100 MHz, PCLK 50 MHz
+  HCLK 100 MHz, PCLK 50 MHz, and UCLK 48 MHz for Linux's USB drivers
 * 64 MB SDRAM on bank 6 (32 bit)
 * 2 MB NOR flash, Macronix MX29LV160DB (16 bit, CFI), on bank 0
 * 256 MB NAND flash, Samsung K9F2G08U0C (2 KB pages, 128 KB blocks)

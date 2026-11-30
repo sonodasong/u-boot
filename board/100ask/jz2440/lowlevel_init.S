@@ -16,11 +16,14 @@
 #define INTMSK		0x4a000008
 #define INTSUBMSK	0x4a00001c
 #define MPLLCON		0x4c000004
+#define UPLLCON		0x4c000008
 #define CLKDIVN		0x4c000014
 #define BWSCON		0x48000000
 
 /* Fin 12 MHz: FCLK 400 MHz = 2 * (92 + 8) * 12 / ((1 + 2) * 2^1) */
 #define MPLL_400MHZ	((0x5c << 12) | (0x01 << 4) | 0x01)
+/* UCLK for USB: 48 MHz = (56 + 8) * 12 / ((2 + 2) * 2^2) */
+#define UPLL_48MHZ	((0x38 << 12) | (0x02 << 4) | 0x02)
 /* HCLK = FCLK / 4 = 100 MHz, PCLK = HCLK / 2 = 50 MHz */
 #define CLKDIVN_148	0x05
 /* CP15 control iA | nF: asynchronous bus mode, needed when HCLK != FCLK */
@@ -43,7 +46,8 @@ ENTRY(lowlevel_init)
 	 * Clocks. The CPU stalls for the PLL lock time (about 5.5 ms); SDRAM
 	 * keeps its data, so this runs from SDRAM too. A refresh count set for
 	 * a slower HCLK (openocd reset-init: 12 MHz) refreshes more often until
-	 * the memory settings below
+	 * the memory settings below. The UPLL goes first, about 7 NOPs before
+	 * the MPLL (S3C2440A manual, MPLLCON & UPLLCON); Linux expects it set
 	 */
 	ldr	r0, =CLKDIVN
 	mov	r1, #CLKDIVN_148
@@ -51,6 +55,12 @@ ENTRY(lowlevel_init)
 	mrc	p15, 0, r0, c1, c0, 0
 	orr	r0, r0, #CR_ASYNC
 	mcr	p15, 0, r0, c1, c0, 0
+	ldr	r0, =UPLLCON
+	ldr	r1, =UPLL_48MHZ
+	str	r1, [r0]
+	.rept	7
+	nop
+	.endr
 	ldr	r0, =MPLLCON
 	ldr	r1, =MPLL_400MHZ
 	str	r1, [r0]
