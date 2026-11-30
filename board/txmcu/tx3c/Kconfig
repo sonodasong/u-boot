@@ -9,4 +9,15 @@ config SYS_VENDOR
 config SYS_CONFIG_NAME
 	default "tx3c"
 
+config TX3C_NAND
+	bool "TX-3C NAND flash"
+	depends on MTD_RAW_NAND
+	default y
+	select DM_MTD
+	select SYS_NAND_SELF_INIT
+	imply CMD_NAND
+	help
+	  The K9F2808U0C on bank 4, driven through the bus (CLE on A1, ALE on
+	  A2) and port C (CE, R/B): the S3C44B0X has no NAND controller.
+
 endif
