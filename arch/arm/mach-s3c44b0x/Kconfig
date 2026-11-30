@@ -1,0 +1,6 @@
+if ARCH_S3C44B0X
+
+config SYS_SOC
+	default "s3c44b0x"
+
+endif

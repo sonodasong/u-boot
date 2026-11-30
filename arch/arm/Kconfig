@@ -791,6 +791,20 @@ config ARCH_S3C24XX
 	  supported: clocks, UART, PWM timer, NAND controller and the boot
 	  mode (NOR or NAND, from the OM pins).
 
+config ARCH_S3C44B0X
+	bool "Samsung S3C44B0X"
+	select ARM_FORWARD_VECTORS
+	select CPU_ARM7TDMI
+	select DM
+	select DM_SERIAL
+	select OF_CONTROL
+	select SYS_CACHE_SHIFT_4
+	select TIMER
+	imply CMD_DM
+	help
+	  Samsung S3C44B0X SoC with an ARM7TDMI core (no MMU): clock, 8 KB
+	  unified cache, UART, PWM timer and reset through the watchdog.
+
 config ARCH_S5PC1XX
 	bool "Samsung S5PC1XX"
 	select CPU_V7A
@@ -2407,6 +2421,8 @@ source "arch/arm/mach-qemu/Kconfig"
 source "arch/arm/mach-rockchip/Kconfig"
 
 source "arch/arm/mach-s3c24xx/Kconfig"
+
+source "arch/arm/mach-s3c44b0x/Kconfig"
 
 source "arch/arm/mach-s5pc1xx/Kconfig"
 

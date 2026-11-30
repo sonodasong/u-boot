@@ -574,6 +574,12 @@ F:	drivers/mtd/nand/raw/s3c2440_nand.c
 F:	drivers/timer/samsung_pwm_timer.c
 F:	include/dt-bindings/clock/s3c2410.h
 
+ARM SAMSUNG S3C44B0X
+M:	null <sonodasong@gmail.com>
+S:	Maintained
+F:	arch/arm/cpu/arm7tdmi/
+F:	arch/arm/mach-s3c44b0x/
+
 ARM SAMSUNG SOC DRIVERS
 M:	Sam Protsenko <semen.protsenko@linaro.org>
 S:	Maintained
