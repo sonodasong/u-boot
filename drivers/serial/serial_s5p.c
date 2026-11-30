@@ -111,13 +111,14 @@ static void __maybe_unused s5p_serial_init(struct s5p_uart *uart)
 static void __maybe_unused s5p_serial_baud(struct s5p_uart *uart, u8 reg_width,
 					   uint uclk, int baudrate)
 {
-	u32 val;
-
-	val = uclk / baudrate;
+#if IS_ENABLED(CONFIG_ARCH_S3C24XX) || IS_ENABLED(CONFIG_ARCH_S3C44B0X)
+	/* No fractional divider: the nearest integer one */
+	writel(DIV_ROUND_CLOSEST(uclk, 16 * baudrate) - 1, &uart->ubrdiv);
+#else
+	u32 val = uclk / baudrate;
 
 	writel(val / 16 - 1, &uart->ubrdiv);
 
-#if !IS_ENABLED(CONFIG_ARCH_S3C24XX)	/* S3C24xx: no fractional divider */
 	if (s5p_uart_divslot())
 		writew(udivslot[val % 16], &uart->rest.slot);
 	else if (reg_width == 4)
@@ -286,6 +287,7 @@ static const struct udevice_id s5p_serial_ids[] = {
 	{ .compatible = "samsung,exynos850-uart",	.data = PORT_S5P },
 	{ .compatible = "samsung,exynos8895-uart",	.data = PORT_S5P },
 	{ .compatible = "apple,s5l-uart",		.data = PORT_S5L },
+	{ .compatible = "samsung,s3c2410-uart",		.data = PORT_S5L },
 	{ .compatible = "samsung,s3c2440-uart",		.data = PORT_S3C2440 },
 	{ }
 };
