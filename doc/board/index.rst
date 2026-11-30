@@ -73,6 +73,7 @@ Board-specific doc
    ti/index
    toradex/index
    tq/index
+   txmcu/index
    variscite/index
    wexler/index
    xen/index
