@@ -397,6 +397,22 @@ static const struct amd_flash_info jedec_table[] = {
 		}
 	},
 #endif
+	{
+		/* CFI query only after an unlock sequence, vendor command set */
+		.mfr_id		= (u16)SST_MANUFACT,
+		.dev_id		= SST39VF1601,
+		.name		= "SST 39VF1601",
+		.uaddr		= {
+			[1] = MTD_UADDR_0x5555_0x2AAA /* x16 */
+		},
+		.DevSize	= SIZE_2MiB,
+		.CmdSet		= CFI_CMDSET_AMD_LEGACY,	/* erase 30h: 4 KiB */
+		.NumEraseRegions = 2,
+		.regions	= {
+			ERASEINFO(0x1000, 256),
+			ERASEINFO(0x1000, 256),
+		}
+	},
 };
 
 static inline void fill_info(flash_info_t *info, const struct amd_flash_info *jedec_entry, ulong base)

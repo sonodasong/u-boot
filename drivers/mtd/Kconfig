@@ -150,6 +150,16 @@ config SYS_FLASH_PROTECTION
 	  If defined, hardware flash sectors protection is used
 	  instead of U-Boot software protection.
 
+config FLASH_CFI_LEGACY
+	bool "Probe flash without a usable CFI query by its JEDEC ID"
+	depends on FLASH_CFI_DRIVER
+	help
+	  Some parallel NOR flash chips have no CFI query the driver can use,
+	  for example the SST39VF1601 (query only after an unlock sequence,
+	  vendor command set). With this option the board's
+	  board_flash_get_legacy() can have the driver read the JEDEC IDs
+	  and take the geometry from the table in drivers/mtd/jedec_flash.c.
+
 config SYS_FLASH_CFI
 	bool "Define extra elements in CFI for flash geometry"
 	depends on FLASH_CFI_DRIVER
