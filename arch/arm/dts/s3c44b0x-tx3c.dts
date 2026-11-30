@@ -19,6 +19,13 @@
 		device_type = "memory";
 		reg = <0x0c000000 0x00800000>;
 	};
+
+	/* SST39VF1601 on bank 0, 16 bit; probed by its JEDEC ID */
+	flash@0 {
+		compatible = "jedec-flash";
+		reg = <0x00000000 0x00200000>;
+		bank-width = <2>;
+	};
 };
 
 &uart0 {

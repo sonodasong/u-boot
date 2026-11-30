@@ -5,6 +5,7 @@
  */
 
 #include <fdtdec.h>
+#include <flash.h>
 #include <init.h>
 #include <asm/io.h>
 #include <linux/bitops.h>
@@ -31,6 +32,16 @@ int board_early_init_f(void)
 int board_init(void)
 {
 	return 0;
+}
+
+/* SST39VF1601: no CFI query the driver can use, probe its JEDEC ID */
+ulong board_flash_get_legacy(ulong base, int banknum, flash_info_t *info)
+{
+	info->portwidth = FLASH_CFI_16BIT;
+	info->chipwidth = FLASH_CFI_BY16;
+	info->interface = FLASH_CFI_X16;
+
+	return 1;
 }
 
 int dram_init(void)
