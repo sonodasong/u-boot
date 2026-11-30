@@ -5,6 +5,8 @@
  * The controller drives nCE, CLE, ALE and the strobes; commands, addresses
  * and data go through its registers. Software ECC (Hamming) by default, as
  * Linux uses without hardware ECC; nand-ecc-* in the device tree change it.
+ * As in the Linux binding, the chip's subnode (nand@0) holds its properties
+ * and its partitions.
  */
 
 #include <dm.h>
@@ -114,6 +116,7 @@ static int s3c2440_nand_probe(struct udevice *dev)
 	struct nand_chip *chip = &nfc->chip;
 	struct mtd_info *mtd = nand_to_mtd(chip);
 	unsigned long hclk_mhz = get_hclk() / 1000000;
+	ofnode node;
 	u32 tacls, twrph0, twrph1;
 	int ret;
 
@@ -130,7 +133,8 @@ static int s3c2440_nand_probe(struct udevice *dev)
 	writel(NFCONT_MODE | NFCONT_NCE, nfc->base + NFCONT);
 
 	nand_set_controller_data(chip, nfc);
-	nand_set_flash_node(chip, dev_ofnode(dev));
+	node = dev_read_first_subnode(dev);
+	nand_set_flash_node(chip, ofnode_valid(node) ? node : dev_ofnode(dev));
 	chip->cmd_ctrl = s3c2440_nand_cmd_ctrl;
 	chip->dev_ready = s3c2440_nand_dev_ready;
 	chip->read_byte = s3c2440_nand_read_byte;
