@@ -24,7 +24,8 @@ Hardware
 
 U-Boot supports UART0 (``serial_s5p``, the S3C2410 UART), PWM timer 5
 (``samsung_pwm_timer``), the RTL8019AS (``rtl8019``), the NOR flash
-(``cfi_flash``, probed by its JEDEC ID) and the cache. The console is UART0
+(``cfi_flash``, probed by its JEDEC ID), the NAND flash (board code, see
+below) and the cache. The console is UART0
 at 115200 8N1 (UBRDIV 32: 113636 baud, -1.4%).
 
 Start-up
@@ -55,6 +56,8 @@ Address     Size        Use
 0x00000000  2 MB        NOR flash
 0x01c00000  4 MB        Peripheral registers
 0x06000000              RTL8019AS (registers 2 bytes apart, data at 0x20)
+0x08000000              NAND flash: data, command at +2 (CLE on A1),
+                        address at +4 (ALE on A2)
 0x0c000000  8 MB        SDRAM: exception vectors (64 bytes)
 0x0c100000              Initial stack (grows down)
 0x0c200000              ``loadaddr``
@@ -73,6 +76,20 @@ Offset      Size        Contents
 0x080000    64 KB       U-Boot environment
 0x090000    1.4 MB      Free
 =========== =========== ====================================================
+
+NAND flash layout (``mtd`` partitions in the device tree):
+
+=========== =========== ====================================================
+Offset      Size        Contents
+=========== =========== ====================================================
+0x000000    6 MB        ``kernel``: Linux kernels
+0x600000    10 MB       ``ubi``
+=========== =========== ====================================================
+
+The S3C44B0X has no NAND controller: the chip sits on bank 4 with its WE
+and RE gated by the chip select, CE on GPC9 and R/B on GPC8 (shared with
+the LCD data lines). The NAND layer uses software ECC, Hamming over 256
+bytes, in the small page layout of Linux.
 
 Build
 -----
