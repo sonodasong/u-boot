@@ -90,7 +90,7 @@ addr2info(ulong addr)
 	int i;
 
 	for (i = 0, info = &flash_info[0]; i < CFI_FLASH_BANKS; ++i, ++info) {
-		if (info->flash_id != FLASH_UNKNOWN &&
+		if (info->flash_id != FLASH_UNKNOWN && info->size &&
 		    addr >= info->start[0] &&
 		    /* WARNING - The '- 1' is needed if the flash
 		     * is at the end of the address space, since
