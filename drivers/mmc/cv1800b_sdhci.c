@@ -8,11 +8,16 @@
 #include <sdhci.h>
 #include <linux/delay.h>
 
+#define SDHCI_MSHC_CTRL      0x200
 #define SDHCI_PHY_TX_RX_DLY  0x240
+#define SDHCI_PHY_CONFIG     0x24c
 #define MMC_MAX_CLOCK        375000000
 #define TUNE_MAX_PHCODE      128
 
+#define MSHC_LATENCY_1T    BIT(1)
 #define PHY_TX_SRC_INVERT  BIT(8)
+#define PHY_RX_SRC_INVERT  BIT(24)
+#define PHY_TX_BPS         BIT(0)
 
 struct cv1800b_sdhci_plat {
 	struct mmc_config cfg;
@@ -64,6 +69,20 @@ static int cv1800b_execute_tuning(struct mmc *mmc, u8 opcode)
 }
 #endif
 
+/*
+ * The reset clears the PHY setup: without the inverted TX clock the card
+ * misses commands. Set what Linux sets after a reset.
+ */
+static void cv1800b_sdhci_phy_init(struct sdhci_host *host)
+{
+	sdhci_writel(host, sdhci_readl(host, SDHCI_MSHC_CTRL) | MSHC_LATENCY_1T,
+		     SDHCI_MSHC_CTRL);
+	sdhci_writel(host, sdhci_readl(host, SDHCI_PHY_CONFIG) | PHY_TX_BPS,
+		     SDHCI_PHY_CONFIG);
+	sdhci_writel(host, PHY_TX_SRC_INVERT | PHY_RX_SRC_INVERT,
+		     SDHCI_PHY_TX_RX_DLY);
+}
+
 const struct sdhci_ops cv1800b_sdhci_sd_ops = {
 #if CONFIG_IS_ENABLED(MMC_SUPPORTS_TUNING)
 	.platform_execute_tuning = cv1800b_execute_tuning,
@@ -105,7 +124,13 @@ static int cv1800b_sdhci_probe(struct udevice *dev)
 	if (ret)
 		return ret;
 
-	return sdhci_probe(dev);
+	ret = sdhci_probe(dev);
+	if (ret)
+		return ret;
+
+	cv1800b_sdhci_phy_init(host);
+
+	return 0;
 }
 
 static const struct udevice_id cv1800b_sdhci_match[] = {
