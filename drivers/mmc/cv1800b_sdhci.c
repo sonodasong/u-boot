@@ -3,6 +3,7 @@
  * Copyright (c) 2024, Kongyang Liu <seashell11234455@gmail.com>
  */
 
+#include <clk.h>
 #include <dm.h>
 #include <mmc.h>
 #include <sdhci.h>
@@ -101,7 +102,17 @@ static int cv1800b_sdhci_probe(struct udevice *dev)
 	struct mmc_uclass_priv *upriv = dev_get_uclass_priv(dev);
 	struct cv1800b_sdhci_plat *plat = dev_get_plat(dev);
 	struct sdhci_host *host = dev_get_priv(dev);
+	struct clk clk;
+	ulong rate;
 	int ret;
+
+	ret = clk_get_by_name(dev, "bus", &clk);
+	if (ret)
+		return ret;
+
+	rate = clk_set_rate(&clk, MMC_MAX_CLOCK);
+	if (IS_ERR_VALUE(rate))
+		return rate;
 
 	host->name = dev->name;
 	host->ioaddr = dev_read_addr_ptr(dev);
@@ -111,7 +122,7 @@ static int cv1800b_sdhci_probe(struct udevice *dev)
 	host->mmc->priv = host;
 	host->mmc->dev = dev;
 	host->ops = &cv1800b_sdhci_sd_ops;
-	host->max_clk = MMC_MAX_CLOCK;
+	host->max_clk = clk_get_rate(&clk);
 
 	if (dev_read_bool(dev, "no-1-8-v"))
 		host->quirks |= SDHCI_QUIRK_NO_1_8_V;
