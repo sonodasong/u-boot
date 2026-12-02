@@ -290,6 +290,11 @@ static void dm9000_reset(struct dm9000_priv *db)
 	dm9000_iow(db, DM9000_GPCR, GPCR_GPIO0_OUT);
 	/* Step 1: Power internal PHY by writing 0 to GPIO0 pin */
 	dm9000_iow(db, DM9000_GPR, 0);
+	/*
+	 * The chip does not answer for a moment after the PHY powers up
+	 * (up to about 55 us on a DM9000C): wait as Linux does
+	 */
+	mdelay(1);
 	/* Step 2: Software reset */
 	dm9000_iow(db, DM9000_NCR, (NCR_LBK_INT_MAC | NCR_RST));
 
