@@ -239,23 +239,6 @@ static u16 dm9000_phy_read(struct dm9000_priv *db, int reg)
 }
 
 /*
- *  Write a word to phyxcer
- */
-static void dm9000_phy_write(struct dm9000_priv *db, int reg, u16 value)
-{
-	/* Fill the phyxcer register into REG_0C */
-	dm9000_iow(db, DM9000_EPAR, DM9000_PHY | reg);
-
-	/* Fill the written data into REG_0D & REG_0E */
-	dm9000_iow(db, DM9000_EPDRL, (value & 0xff));
-	dm9000_iow(db, DM9000_EPDRH, ((value >> 8) & 0xff));
-	dm9000_iow(db, DM9000_EPCR, 0xa);	/* Issue phyxcer write command */
-	udelay(500);			/* Wait write complete */
-	dm9000_iow(db, DM9000_EPCR, 0x0);	/* Clear phyxcer write command */
-	debug("%s(reg:0x%x, value:0x%x)\n", __func__, reg, value);
-}
-
-/*
  * Search DM9000 board, allocate space and register it
  */
 static int dm9000_probe(struct dm9000_priv *db)
@@ -479,9 +462,11 @@ static int dm9000_send_common(struct dm9000_priv *db, void *packet, int length)
  */
 static void dm9000_halt_common(struct dm9000_priv *db)
 {
-	/* RESET device */
-	dm9000_phy_write(db, 0, 0x8000);	/* PHY RESET */
-	dm9000_iow(db, DM9000_GPR, 0x01);	/* Power-Down PHY */
+	/*
+	 * Leave the PHY up with its link: the device is stopped after
+	 * every network command, and a new auto-negotiation would delay
+	 * the next one by about 2 s
+	 */
 	dm9000_iow(db, DM9000_IMR, 0x80);	/* Disable all interrupt */
 	dm9000_iow(db, DM9000_RCR, 0x00);	/* Disable RX */
 }
